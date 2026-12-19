@@ -224,3 +224,33 @@ Loaders simplify your data fetching logic dramatically. Check out more informati
 You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
 
 For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+
+## Portfolio notes
+
+Pages are in `src/routes/`, project text in `src/content/projects.ts`, and the three demos in `src/components/demos/`.
+
+## Blog
+
+Add a Markdown file to `src/content/blog/`; `_example.md` shows the format. The file name is the address. Names starting with `_` are drafts, shown by the dev server only. `##` and `###` headings make up the table of contents. Publish by deploying.
+
+## GitHub contributions
+
+The grid under Open source reads `/api/github` (`src/routes/api/github.ts`). It stays hidden on the live site until this is set up.
+
+1. At https://github.com/settings/personal-access-tokens create a fine-grained token with read-only access to public repositories and no other permissions.
+2. Set it as `GITHUB_TOKEN` in `.env` locally and as an environment variable on the host.
+3. To count work in private repositories, turn on "Private contributions" in the contribution settings on your GitHub profile. Only the counts are shown.
+
+When the token expires the grid disappears; create a new one.
+
+## Spotify card
+
+The card reads `/api/spotify` (`src/routes/api/spotify.ts`). It stays hidden on the live site until this is set up.
+
+1. Create an app at https://developer.spotify.com/dashboard (the owner needs Spotify Premium). Add the redirect URI `http://127.0.0.1:8888/callback`.
+2. Run `SPOTIFY_CLIENT_ID=... SPOTIFY_CLIENT_SECRET=... node tools/spotify-token.mjs` and approve.
+3. Set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REFRESH_TOKEN` as environment variables on the host, then redeploy.
+
+The refresh token expires after 6 months. Repeat steps 2 and 3 when the card disappears.
+
+For local development, copy `.env.example` to `.env` and fill it in. The built server does not read `.env` by itself; run it with `node --env-file=.env .output/server/index.mjs`.

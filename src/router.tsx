@@ -12,6 +12,10 @@ export function getRouter() {
     routeTree,
     context,
     scrollRestoration: true,
+    // Cross-fade between pages only; a jump to a heading just scrolls.
+    defaultViewTransition: {
+      types: ({ pathChanged }) => (pathChanged ? [] : false),
+    },
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
   })
