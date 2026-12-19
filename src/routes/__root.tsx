@@ -34,12 +34,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'color-scheme', content: 'light dark' },
-      { title: 'Raihan Adam, full-stack developer' },
-      {
-        name: 'description',
-        content:
-          'Raihan Adam is a full-stack developer who builds warehouse, point-of-sale, membership and e-commerce web applications.',
-      },
+      // Pages replace this; "not found" keeps it.
+      { title: 'Raihan Adam' },
     ],
     links: [
       { rel: 'icon', href: favicon },

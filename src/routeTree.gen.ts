@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiGithubRouteImport } from './routes/api/github'
 import { Route as ApiSpotifyRouteImport } from './routes/api/spotify'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
@@ -24,6 +26,16 @@ const IndexRoute = IndexRouteImport.update({
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubRoute = ApiGithubRouteImport.update({
@@ -50,6 +62,8 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/github': typeof ApiGithubRoute
   '/api/spotify': typeof ApiSpotifyRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -58,6 +72,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/github': typeof ApiGithubRoute
   '/api/spotify': typeof ApiSpotifyRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -67,6 +83,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/projects': typeof ProjectsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/github': typeof ApiGithubRoute
   '/api/spotify': typeof ApiSpotifyRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -77,17 +95,28 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/projects'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/github'
     | '/api/spotify'
     | '/blog/$slug'
     | '/blog/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/projects' | '/api/github' | '/api/spotify' | '/blog/$slug' | '/blog'
+    | '/'
+    | '/projects'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/api/github'
+    | '/api/spotify'
+    | '/blog/$slug'
+    | '/blog'
   id:
     | '__root__'
     | '/'
     | '/projects'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/api/github'
     | '/api/spotify'
     | '/blog/$slug'
@@ -97,6 +126,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectsRoute: typeof ProjectsRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiGithubRoute: typeof ApiGithubRoute
   ApiSpotifyRoute: typeof ApiSpotifyRoute
   BlogSlugRoute: typeof BlogSlugRoute
@@ -117,6 +148,20 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github': {
@@ -153,6 +198,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectsRoute: ProjectsRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiGithubRoute: ApiGithubRoute,
   ApiSpotifyRoute: ApiSpotifyRoute,
   BlogSlugRoute: BlogSlugRoute,

@@ -91,7 +91,7 @@ const posts = () =>
     .map(([path, source]) => read(path, source))
     .sort((a, b) => b.date.localeCompare(a.date))
 
-const summaries = () => posts().map(({ body: _, ...post }) => post)
+export const summaries = () => posts().map(({ body: _, ...post }) => post)
 
 export const listPosts = createServerFn({ method: 'GET' }).handler(summaries)
 

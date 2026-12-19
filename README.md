@@ -32,7 +32,6 @@ If you prefer not to use Tailwind CSS:
 
 ## Linting & Formatting
 
-
 This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
 
 ```bash
@@ -40,7 +39,6 @@ npm run lint
 npm run format
 npm run check
 ```
-
 
 ## Deploy with Nitro
 
@@ -55,7 +53,6 @@ The build output is a self-contained Node server. To deploy, push the `.output/`
 
 For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
 
-
 ## T3Env
 
 - You can use T3Env to add type safety to your environment variables.
@@ -65,15 +62,10 @@ For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tu
 ### Usage
 
 ```ts
-import { env } from "#/env";
+import { env } from '#/env'
 
-console.log(env.VITE_APP_TITLE);
+console.log(env.VITE_APP_TITLE)
 ```
-
-
-
-
-
 
 ## Routing
 
@@ -92,7 +84,7 @@ Now that you have two routes you can use a `Link` component to navigate between 
 To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
 
 ```tsx
-import { Link } from "@tanstack/react-router";
+import { Link } from '@tanstack/react-router'
 ```
 
 Then anywhere in your JSX you can use it like so:
@@ -160,11 +152,11 @@ const getServerTime = createServerFn({
 // Use in a component
 function MyComponent() {
   const [time, setTime] = useState('')
-  
+
   useEffect(() => {
     getServerTime().then(setTime)
   }, [])
-  
+
   return <div>Server time: {time}</div>
 }
 ```
@@ -217,8 +209,6 @@ function PeopleComponent() {
 
 Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
 
-
-
 # Learn More
 
 You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
@@ -243,6 +233,12 @@ The grid under Open source reads `/api/github` (`src/routes/api/github.ts`). It 
 
 When the token expires the grid disappears; create a new one.
 
+## SEO
+
+Set `VITE_SITE_URL` to the public address (no trailing slash) before building. Without it, pages have no canonical link or share image.
+
+Titles and descriptions are set per route with `seo()` in `src/lib/seo.ts`. `/sitemap.xml` and `/robots.txt` are generated; published posts join the sitemap on their own. The share image is `public/og.png`.
+
 ## Spotify card
 
 The card reads `/api/spotify` (`src/routes/api/spotify.ts`). It stays hidden on the live site until this is set up.
@@ -254,3 +250,7 @@ The card reads `/api/spotify` (`src/routes/api/spotify.ts`). It stays hidden on 
 The refresh token expires after 6 months. Repeat steps 2 and 3 when the card disappears.
 
 For local development, copy `.env.example` to `.env` and fill it in. The built server does not read `.env` by itself; run it with `node --env-file=.env .output/server/index.mjs`.
+
+## Deployment
+
+See `DEPLOYMENT.md` for running the site on a VPS and adding it to Google Search Console.

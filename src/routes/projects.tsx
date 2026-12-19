@@ -2,18 +2,16 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { FieldNote } from '#/components/note'
 import { Page, Section, h1, link } from '#/components/ui'
 import { ledger, notes } from '#/content/projects'
+import { seo } from '#/lib/seo'
 
 export const Route = createFileRoute('/projects')({
-  head: () => ({
-    meta: [
-      { title: 'Projects by Raihan Adam' },
-      {
-        name: 'description',
-        content:
-          'Fourteen client projects built by Raihan Adam, full-stack developer.',
-      },
-    ],
-  }),
+  head: () =>
+    seo({
+      title: 'Projects by Raihan Adam',
+      description:
+        'Fourteen client projects built by Raihan Adam, full-stack developer.',
+      path: '/projects',
+    }),
   component: Projects,
 })
 

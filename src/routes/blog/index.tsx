@@ -1,16 +1,19 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { PostDate } from '#/components/post-date'
 import { Page, h1, link } from '#/components/ui'
+import { seo } from '#/lib/seo'
 import { listPosts } from '#/server/posts'
 
 export const Route = createFileRoute('/blog/')({
   loader: () => listPosts(),
-  head: () => ({
-    meta: [
-      { title: 'Blog by Raihan Adam' },
-      { name: 'description', content: 'Posts by Raihan Adam.' },
-    ],
-  }),
+  head: ({ loaderData }) =>
+    seo({
+      title: 'Blog by Raihan Adam',
+      description: 'Posts by Raihan Adam.',
+      path: '/blog',
+      // Nothing to find here until a post is published.
+      noindex: !loaderData?.length,
+    }),
   component: Blog,
 })
 

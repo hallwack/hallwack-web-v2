@@ -17,10 +17,36 @@ import {
   newTab,
 } from '#/components/ui'
 import { notes } from '#/content/projects'
+import { person, seo } from '#/lib/seo'
 import { listPosts } from '#/server/posts'
 
 export const Route = createFileRoute('/')({
   loader: () => listPosts(),
+  head: () =>
+    seo({
+      title: 'Raihan Adam, full-stack developer',
+      description:
+        'Raihan Adam is a full-stack developer who builds warehouse, point-of-sale, membership and e-commerce web applications.',
+      path: '/',
+      data: {
+        ...person,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Bekasi',
+          addressRegion: 'West Java',
+          addressCountry: 'ID',
+        },
+        alumniOf: 'UIN Sunan Gunung Djati Bandung',
+        knowsAbout: [
+          'PHP',
+          'Laravel',
+          'React',
+          'Next.js',
+          'TypeScript',
+          'Node.js',
+        ],
+      },
+    }),
   component: Home,
 })
 

@@ -2,18 +2,27 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { PostDate } from '#/components/post-date'
 import { TableOfContents } from '#/components/table-of-contents'
 import { Page, h1, h2, link } from '#/components/ui'
+import { person, seo } from '#/lib/seo'
 import { getPost } from '#/server/posts'
 
 export const Route = createFileRoute('/blog/$slug')({
   loader: ({ params }) => getPost({ data: params.slug }),
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title}, by Raihan Adam` },
-          { name: 'description', content: loaderData.summary },
-        ]
-      : [],
-  }),
+  head: ({ loaderData: post }) =>
+    post
+      ? seo({
+          title: `${post.title}, by Raihan Adam`,
+          description: post.summary,
+          path: `/blog/${post.slug}`,
+          type: 'article',
+          data: {
+            '@type': 'BlogPosting',
+            headline: post.title,
+            description: post.summary,
+            datePublished: post.date,
+            author: person,
+          },
+        })
+      : {},
   component: Post,
 })
 
