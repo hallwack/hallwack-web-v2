@@ -1,0 +1,73 @@
+{
+  "name": "hallwack-web-v2",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vite dev --port 3000",
+    "generate-routes": "vite build",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint",
+    "format": "prettier --write . && eslint --fix",
+    "check": "prettier --check ."
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "^0.13.10",
+    "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-devtools": "0.10.17",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-query-devtools": "5.108.9",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-router-devtools": "1.167.5",
+    "@tanstack/react-router-ssr-query": "1.167.3",
+    "@tanstack/react-start": "1.170.1",
+    "nitro": "3.0.260610-beta",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.1.18",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tanstack/devtools-vite": "0.8.8",
+    "@tanstack/eslint-config": "0.5.0",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^9.20.0",
+    "prettier": "^3.8.1",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "lightningcss"
+    ]
+  },
+  "intent": {
+    "skills": [
+      "@tanstack/react-start#react-start",
+      "@tanstack/react-start#react-start/server-components",
+      "@tanstack/router-core#router-core",
+      "@tanstack/router-core#router-core/code-splitting",
+      "@tanstack/router-core#router-core/data-loading",
+      "@tanstack/router-core#router-core/navigation",
+      "@tanstack/router-core#router-core/not-found-and-errors",
+      "@tanstack/router-core#router-core/path-params",
+      "@tanstack/router-core#router-core/search-params",
+      "@tanstack/router-core#router-core/ssr",
+      "@tanstack/router-core#router-core/type-safety",
+      "@tanstack/router-plugin#router-plugin",
+      "@tanstack/start-client-core#start-core",
+      "@tanstack/start-client-core#start-core/deployment",
+      "@tanstack/start-client-core#start-core/middleware",
+      "@tanstack/start-client-core#start-core/server-functions",
+      "@tanstack/start-client-core#start-core/server-routes",
+      "@tanstack/start-server-core#start-server-core"
+    ]
+  }
+}
