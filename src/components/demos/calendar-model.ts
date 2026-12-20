@@ -17,7 +17,6 @@ export interface CalEvent {
   barber: number
 }
 
-export const date = (d: number, m = 2) => new Date(2025, m, d)
 export const key = (d: Date) =>
   `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 export const toDate = (dayKey: string) => {
@@ -36,29 +35,32 @@ export const clampStart = (event: CalEvent, start: number) =>
 export const eventsOn = (events: Array<CalEvent>, d: Date) =>
   events.filter((e) => e.day === key(d)).sort((a, b) => a.start - b.start)
 
-// [day of March 2025, hour, title, kind, barber]
+// The sample follows the visitor's date, so it is never stale.
+export const today = () => add(new Date(), 0) // at midnight
+
+// [days from this week's Monday, hour, title, kind, barber]
 const SAMPLE: Array<[number, number, string, Kind, number?]> = [
-  [24, 13, 'Lunch break', 'break'],
-  [24, 14, 'Team meeting', 'booking', 1],
-  [24, 15, 'Asr break', 'break'],
-  [24, 18, 'Booking', 'booking', 2],
-  [25, 14, 'Booking', 'booking'],
-  [25, 14, 'Lunch break', 'break', 1],
-  [25, 16, 'Status check', 'other', 2],
-  [26, 13, 'Break', 'break'],
-  [26, 14, 'Study', 'booking', 1],
-  [26, 17, 'Break', 'break', 2],
-  [29, 14, 'Lunch break', 'break'],
-  [29, 14, 'Booking', 'booking', 1],
-  [5, 14, 'Booking', 'booking'],
-  [14, 15, 'Booking', 'booking', 1],
-  [20, 16, 'Booking', 'booking', 2],
+  [0, 13, 'Lunch break', 'break'],
+  [0, 14, 'Team meeting', 'booking', 1],
+  [0, 15, 'Asr break', 'break'],
+  [0, 18, 'Booking', 'booking', 2],
+  [1, 14, 'Booking', 'booking'],
+  [1, 14, 'Lunch break', 'break', 1],
+  [1, 16, 'Status check', 'other', 2],
+  [2, 13, 'Break', 'break'],
+  [2, 14, 'Study', 'booking', 1],
+  [2, 17, 'Break', 'break', 2],
+  [5, 14, 'Lunch break', 'break'],
+  [5, 14, 'Booking', 'booking', 1],
+  [-19, 14, 'Booking', 'booking'],
+  [-10, 15, 'Booking', 'booking', 1],
+  [-4, 16, 'Booking', 'booking', 2],
 ]
 
 export const sampleEvents = (): Array<CalEvent> =>
   SAMPLE.map(([day, hour, title, kind, barber = 0], i) => ({
     id: i + 1,
-    day: key(date(day)),
+    day: key(add(monday(today()), day)),
     start: hour * 60,
     end: hour * 60 + 60,
     title,

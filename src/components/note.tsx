@@ -74,7 +74,7 @@ export function Demo({
   return (
     <ClientOnly>
       <details
-        className="group/demo col-span-full mt-3 print:hidden"
+        className="demo group/demo col-span-full mt-3 print:hidden"
         open={defaultOpen}
       >
         <summary className="group/sum flex w-fit cursor-pointer list-none items-center gap-2 py-2.5 text-meta text-blue [&::-webkit-details-marker]:hidden">

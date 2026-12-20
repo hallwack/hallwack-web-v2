@@ -1,6 +1,7 @@
 // A small example of the Hairnerds Studio scheduling calendar, with made-up
 // bookings.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Chip } from './calendar-chip'
 import type { Drop } from './calendar-chip'
 import {
@@ -11,15 +12,16 @@ import {
   add,
   clampStart,
   clock,
-  date,
   eventsOn,
   format,
   key,
   monday,
   sampleEvents,
   toDate,
+  today,
 } from './calendar-model'
 import type { CalEvent, Kind, View } from './calendar-model'
+import { fadeAway, popIn, resize, slideFrom } from './motion'
 
 const PAGE = 10
 const HEAD =
@@ -39,12 +41,21 @@ interface Column {
 export function CalendarDemo() {
   const [events, setEvents] = useState(sampleEvents)
   const [view, setView] = useState<View>('Month')
-  const [current, setCurrent] = useState(() => date(24))
+  const [current, setCurrent] = useState(today)
   const [flash, setFlash] = useState(0) // id of the event to highlight
-  const [paging, setPaging] = useState({ period: '', limit: PAGE })
+  const [expanded, setExpanded] = useState('') // week the list shows in full
   const [status, setStatus] = useState(
     'Drag an event to move it, or add one at random.',
   )
+  // How the body arrives after a change of view or date; none on first sight.
+  const [enter, setEnter] = useState('')
+  const slide = useRef<{ id: number; from: DOMRect }>(null)
+  const [restarts, setRestarts] = useState(0)
+  const body = useRef<HTMLDivElement>(null)
+  // Before "Start again": the body height, and the events that stay put.
+  const restartFrom = useRef({ height: 0, unmoved: new Set<string>() })
+  const rowList = useRef<HTMLUListElement>(null)
+  const grownFrom = useRef<number>(null) // list height before "Load more"
   const nextId = useRef(events.length + 1)
   const root = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string>(null)
@@ -55,7 +66,42 @@ export function CalendarDemo() {
     pendingFocus.current = null
   })
 
-  const show = (nextView: View, day = current) => {
+  useLayoutEffect(() => {
+    if (!slide.current) return
+    const { id, from } = slide.current
+    slide.current = null
+    const node = chip(id)
+    if (node) slideFrom(node, from)
+  }, [events])
+
+  useLayoutEffect(() => {
+    const list = rowList.current
+    const from = grownFrom.current
+    grownFrom.current = null
+    if (!list || from === null) return
+    const growing = resize(list, from, list.offsetHeight)
+    // Let go once open, so later rows can change the height.
+    if (growing) growing.onfinish = () => growing.cancel()
+  }, [expanded])
+
+  // After "Start again" the body eases to its new height, and only the events
+  // that were not already on screen in that place pop in.
+  useLayoutEffect(() => {
+    const node = body.current
+    if (!restarts || !node) return
+    const { height, unmoved } = restartFrom.current
+    const sizing = resize(node, height, node.offsetHeight)
+    if (sizing) sizing.onfinish = () => sizing.cancel()
+    node.querySelectorAll<HTMLElement>('[data-id]').forEach((el) => {
+      if (!unmoved.has(el.dataset.id!)) popIn(el)
+    })
+  }, [restarts])
+
+  const chip = (id: number) =>
+    root.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)
+
+  const show = (nextView: View, day = current, motion = 'enter-fade') => {
+    setEnter(motion)
     setView(nextView)
     setCurrent(day)
     setFlash(0)
@@ -66,6 +112,7 @@ export function CalendarDemo() {
       view === 'Month'
         ? new Date(current.getFullYear(), current.getMonth() + dir, 1)
         : add(current, dir * (view === 'Day' || view === 'Resource' ? 1 : 7)),
+      dir > 0 ? 'enter-next' : 'enter-prev',
     )
 
   const book = (
@@ -90,9 +137,7 @@ export function CalendarDemo() {
           (e) =>
             toDate(e.day) < day || (e.day === key(day) && e.start <= start),
         ).length
-      const period = key(week[0])
-      const limit = paging.period === period ? paging.limit : PAGE
-      setPaging({ period, limit: Math.max(limit, before + 1) })
+      if (before >= PAGE) setExpanded(key(week[0]))
     }
     setStatus(
       `${title} added for ${BARBERS[barber]}, ${format(day, { day: 'numeric', month: 'short' })} at ${clock(start)}.`,
@@ -100,6 +145,8 @@ export function CalendarDemo() {
   }
 
   const remove = (event: CalEvent) => {
+    const node = chip(event.id)
+    if (node) fadeAway(node, root.current!)
     setEvents(events.filter((e) => e !== event))
     setFlash(0)
     setStatus(`${event.title} at ${clock(event.start)} removed.`)
@@ -112,7 +159,9 @@ export function CalendarDemo() {
       start = event.start,
       barber = event.barber,
     }: { day?: Date; start?: number; barber?: number },
+    from = chip(event.id)?.getBoundingClientRect(),
   ) => {
+    slide.current = from ? { id: event.id, from } : null
     const moved = {
       ...event,
       day: key(day),
@@ -128,7 +177,7 @@ export function CalendarDemo() {
     pendingFocus.current = `[data-id="${event.id}"]`
   }
 
-  const drop = (event: CalEvent, { zone, clientY, grab }: Drop) => {
+  const drop = (event: CalEvent, { zone, clientY, grab, from }: Drop) => {
     const { day, barber, grid } = zone.dataset
     const change: Parameters<typeof move>[1] = { day: toDate(day!) }
     if (barber !== undefined) change.barber = Number(barber)
@@ -137,7 +186,7 @@ export function CalendarDemo() {
       const row = Math.round(((clientY - grab - box.top) / box.height) * ROWS)
       change.start = clampStart(event, OPEN + row * 30)
     }
-    move(event, change)
+    move(event, change, from)
   }
 
   const arrow = (event: CalEvent, x: number, y: number) => {
@@ -202,77 +251,97 @@ export function CalendarDemo() {
     book(day, start, barber, title, kind)
   }
 
+  // Fold the list back to its first page, then drop the rows.
+  const showLess = () => {
+    const list = rowList.current!
+    const cut =
+      list.children[PAGE].getBoundingClientRect().top -
+      list.getBoundingClientRect().top
+    const fold = resize(list, list.offsetHeight, cut)
+    const done = () => {
+      flushSync(() => setExpanded(''))
+      fold?.cancel()
+      root.current?.querySelector<HTMLElement>('[data-more]')?.focus()
+    }
+    if (fold) fold.onfinish = done
+    else done()
+  }
+
   // Day, week and resource views share one time grid.
+  // A week keeps readable columns: on a narrow screen it scrolls sideways.
   const grid = (columns: Array<Column>) => (
-    <div
-      className="grid border-t border-l border-rule"
-      style={{
-        gridTemplateColumns: `2.75rem repeat(${columns.length}, minmax(0, 1fr))`,
-      }}
-    >
-      <div>
-        <div className={HEAD} />
-        <div className="relative h-119 border-r border-b border-rule">
-          {Array.from({ length: Math.floor(ROWS / 2) }, (_, n) => {
-            const i = n * 2 + 1
-            return (
-              <span
-                key={i}
-                className="absolute right-1 -translate-y-1/2 text-tiny text-soft tabular-nums"
-                style={{ top: `${(i / ROWS) * 100}%` }}
-              >
-                {clock(OPEN + i * 30)}
-              </span>
-            )
-          })}
-        </div>
-      </div>
-      {columns.map(({ heading, day, barber, list }) => {
-        let lane = 0
-        let busyUntil = 0
-        return (
-          <div key={heading} className="min-w-0">
-            <div className={HEAD}>{heading}</div>
-            <div
-              className="@container relative h-119 cursor-cell border-r border-b border-rule bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.75rem-1px),var(--color-rule)_calc(1.75rem-1px)_1.75rem)]"
-              data-day={key(day)}
-              data-barber={barber}
-              data-grid
-              onClick={(e) => {
-                if (e.target !== e.currentTarget) return
-                const row = Math.floor(
-                  (e.nativeEvent.offsetY / e.currentTarget.offsetHeight) * ROWS,
-                )
-                book(day, OPEN + Math.min(row, ROWS - 2) * 30, barber)
-              }}
-            >
-              {list.map((event) => {
-                lane = event.start < busyUntil ? lane + 1 : 0
-                busyUntil = Math.max(busyUntil, event.end)
-                return (
-                  <Chip
-                    key={event.id}
-                    {...chipProps(event)}
-                    timed
-                    hint={MOVE_HINT}
-                    className="absolute !whitespace-normal shadow-[0_0_0_1px_var(--color-paper)]"
-                    style={{
-                      top: `${((event.start - OPEN) / 30 / ROWS) * 100}%`,
-                      height: `${((event.end - event.start) / 30 / ROWS) * 100}%`,
-                      left: `${lane * 28}%`,
-                      right: 0,
-                    }}
-                    onActivate={() =>
-                      setStatus('Drag it to move it, or use × to remove it.')
-                    }
-                    onRemove={() => remove(event)}
-                  />
-                )
-              })}
-            </div>
+    <div className="overflow-x-auto">
+      <div
+        className={`grid border-t border-l border-rule ${columns.length > 3 ? 'min-w-123' : ''}`}
+        style={{
+          gridTemplateColumns: `2.75rem repeat(${columns.length}, minmax(0, 1fr))`,
+        }}
+      >
+        <div className="sticky left-0 z-10 bg-paper">
+          <div className={HEAD} />
+          <div className="relative h-119 border-r border-b border-rule">
+            {Array.from({ length: Math.floor(ROWS / 2) }, (_, n) => {
+              const i = n * 2 + 1
+              return (
+                <span
+                  key={i}
+                  className="absolute right-1 -translate-y-1/2 text-tiny text-soft tabular-nums"
+                  style={{ top: `${(i / ROWS) * 100}%` }}
+                >
+                  {clock(OPEN + i * 30)}
+                </span>
+              )
+            })}
           </div>
-        )
-      })}
+        </div>
+        {columns.map(({ heading, day, barber, list }) => {
+          let lane = 0
+          let busyUntil = 0
+          return (
+            <div key={heading} className="min-w-0">
+              <div className={HEAD}>{heading}</div>
+              <div
+                className="@container relative h-119 cursor-cell border-r border-b border-rule bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.75rem-1px),var(--color-rule)_calc(1.75rem-1px)_1.75rem)]"
+                data-day={key(day)}
+                data-barber={barber}
+                data-grid
+                onClick={(e) => {
+                  if (e.target !== e.currentTarget) return
+                  const row = Math.floor(
+                    (e.nativeEvent.offsetY / e.currentTarget.offsetHeight) *
+                      ROWS,
+                  )
+                  book(day, OPEN + Math.min(row, ROWS - 2) * 30, barber)
+                }}
+              >
+                {list.map((event) => {
+                  lane = event.start < busyUntil ? lane + 1 : 0
+                  busyUntil = Math.max(busyUntil, event.end)
+                  return (
+                    <Chip
+                      key={event.id}
+                      {...chipProps(event)}
+                      timed
+                      hint={MOVE_HINT}
+                      className="absolute !whitespace-normal shadow-[0_0_0_1px_var(--color-paper)]"
+                      style={{
+                        top: `${((event.start - OPEN) / 30 / ROWS) * 100}%`,
+                        height: `${((event.end - event.start) / 30 / ROWS) * 100}%`,
+                        left: `${lane * 28}%`,
+                        right: 0,
+                      }}
+                      onActivate={() =>
+                        setStatus('Drag it to move it, or use × to remove it.')
+                      }
+                      onRemove={() => remove(event)}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 
@@ -339,7 +408,7 @@ export function CalendarDemo() {
       (day) => eventsOn(events, day).map((event) => ({ day, event })),
     )
     const period = key(first)
-    const limit = paging.period === period ? paging.limit : PAGE
+    const all = expanded === period
     if (!rows.length)
       return (
         <p className="py-8 text-soft">
@@ -348,8 +417,8 @@ export function CalendarDemo() {
       )
     return (
       <div>
-        <ul>
-          {rows.slice(0, limit).map(({ day, event }) => (
+        <ul ref={rowList}>
+          {rows.slice(0, all ? rows.length : PAGE).map(({ day, event }) => (
             <li
               key={event.id}
               className="grid grid-cols-[6rem_minmax(0,1fr)_4.5rem] items-center gap-2 border-t border-rule py-2"
@@ -369,23 +438,26 @@ export function CalendarDemo() {
             </li>
           ))}
         </ul>
-        {rows.length > limit && (
+        {rows.length > PAGE && (
           <button
             type="button"
             className="text-button"
+            data-more
             onClick={() => {
-              setPaging({ period, limit: limit + PAGE })
-              pendingFocus.current = `li:nth-child(${limit + 1}) button`
+              if (all) return showLess()
+              grownFrom.current = rowList.current!.offsetHeight
+              setExpanded(period)
+              pendingFocus.current = `li:nth-child(${PAGE + 1}) button`
             }}
           >
-            Load more ({rows.length - limit} left)
+            {all ? 'Show less' : `Load more (${rows.length - PAGE} left)`}
           </button>
         )}
       </div>
     )
   }
 
-  const body = {
+  const views = {
     Day: () =>
       grid([
         {
@@ -466,7 +538,7 @@ export function CalendarDemo() {
           </button>
         ))}
       </div>
-      {body[view]()}
+      {/* Above the view, so a growing list never moves them. */}
       <div className="flex flex-wrap items-center gap-x-6">
         <button
           type="button"
@@ -486,17 +558,42 @@ export function CalendarDemo() {
           type="button"
           className="text-button"
           onClick={() => {
-            setEvents(sampleEvents())
-            setCurrent(date(24))
+            // Events that the sample does not have fade out where they were.
+            const sample = sampleEvents()
+            const unmoved = new Set<string>()
+            root.current
+              ?.querySelectorAll<HTMLElement>('[data-id]')
+              .forEach((node) => {
+                const id = Number(node.dataset.id)
+                if (id > sample.length) return fadeAway(node, root.current!)
+                const now = events.find((e) => e.id === id)
+                if (JSON.stringify(now) === JSON.stringify(sample[id - 1]))
+                  unmoved.add(String(id))
+              })
+            restartFrom.current = {
+              height: body.current!.offsetHeight,
+              unmoved,
+            }
+            setEnter('')
+            setRestarts(restarts + 1)
+            setEvents(sample)
+            setCurrent(today())
             setFlash(0)
-            setPaging({ period: '', limit: PAGE })
+            setExpanded('')
             setStatus('Back to the sample week.')
           }}
         >
           Start again
         </button>
       </div>
-      <p className="mt-1 grid gap-1">
+      <div
+        ref={body}
+        key={`${view} ${view === 'Month' ? format(current, { month: 'numeric', year: 'numeric' }) : key(view === 'Week' || view === 'List' ? monday(current) : current)}`}
+        className={enter}
+      >
+        {views[view]()}
+      </div>
+      <p className="mt-3 grid gap-1">
         <output aria-live="polite">{status}</output>
         <span className="text-soft">
           A small example with made-up bookings, not the client’s system.

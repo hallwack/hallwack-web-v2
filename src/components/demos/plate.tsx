@@ -1,7 +1,8 @@
 // Practice plate map: pieces sit at coordinates, grow to a neighbour, and take
 // freehand marks. Right is +x and down is +y.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
+import { fadeAway, fadeIn, popIn } from './motion'
 
 const SAMPLES = [
   'M52 56c-6-14 8-22 17-12s14 20 24 14 8-22 20-16 14 14 26 10 16 2 26 3',
@@ -27,9 +28,25 @@ export function PlateDemo() {
   const [status, setStatus] = useState(
     'Draw a fault on a plate, or add the piece next to it.',
   )
+  // Added pieces grow in. The class stays, so a later edit cannot replay it.
+  const [added, setAdded] = useState<Array<string>>([])
+  // Pieces to animate once shown: popped in, or faded from an opacity.
+  const arrivals = useRef<Array<[string, number | 'pop']>>([])
   const map = useRef<HTMLDivElement>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   const pendingFocus = useRef<string>(null)
+
+  useLayoutEffect(() => {
+    for (const [key, how] of arrivals.current) {
+      const cell = map.current?.querySelector(
+        `[data-key="${key}"]`,
+      )?.parentElement
+      if (!cell) continue
+      if (how === 'pop') popIn(cell)
+      else fadeIn(cell, how)
+    }
+    arrivals.current = []
+  }, [pieces])
 
   useEffect(() => {
     const target = pendingFocus.current
@@ -44,7 +61,23 @@ export function PlateDemo() {
     setHistory([...history, pieces])
     setPieces(next)
     setStatus(message)
+    setAdded([...added, ...Object.keys(next).filter((key) => !pieces[key])])
     pendingFocus.current = focus ?? null
+  }
+
+  // Undo and Start again. What goes fades out, and pieces that stay as they are
+  // hold still. Start again pops the rest in; Undo fades them, never to blank.
+  const restore = (next: Pieces, pop = false) => {
+    for (const key of Object.keys(pieces)) {
+      const piece = map.current?.querySelector(`[data-key="${key}"]`)
+      const cell = piece?.parentElement
+      if (!next[key] && cell) fadeAway(cell, map.current!)
+    }
+    arrivals.current = Object.keys(next)
+      .filter((key) => next[key]?.join() !== pieces[key]?.join())
+      .map((key) => [key, pop ? 'pop' : pieces[key] ? 0.4 : 0])
+    setAdded([])
+    setPieces(next)
   }
 
   const addStroke = (key: string, d: string, focus?: string) =>
@@ -55,6 +88,10 @@ export function PlateDemo() {
     )
 
   const remove = (key: string) => {
+    const cell = map.current?.querySelector(
+      `[data-key="${key}"]`,
+    )?.parentElement
+    if (cell) fadeAway(cell, map.current!)
     const next = { ...pieces }
     delete next[key]
     change(next, `Deleted piece ${coord(key)}. Undo brings it back.`, 'undo')
@@ -81,7 +118,9 @@ export function PlateDemo() {
                 className="relative aspect-[2/1.25] min-w-0 max-phone:aspect-square"
               >
                 {marks ? (
-                  <>
+                  <div
+                    className={`size-full ${added.includes(key) ? 'pop' : ''}`}
+                  >
                     <Piece
                       id={key}
                       marks={marks}
@@ -113,7 +152,7 @@ export function PlateDemo() {
                         </svg>
                       </button>
                     )}
-                  </>
+                  </div>
                 ) : (
                   side && (
                     <button
@@ -142,11 +181,11 @@ export function PlateDemo() {
           ref={undoButton}
           className="text-button"
           type="button"
-          disabled={!history.length}
+          aria-disabled={!history.length}
           onClick={() => {
             const previous = history.at(-1)
             if (!previous) return
-            setPieces(previous)
+            restore(previous)
             setHistory(history.slice(0, -1))
             setStatus('Undone.')
           }}
@@ -157,7 +196,7 @@ export function PlateDemo() {
           className="text-button"
           type="button"
           onClick={() => {
-            setPieces(start())
+            restore(start(), true)
             setHistory([])
             setStatus('Back to two pieces.')
           }}

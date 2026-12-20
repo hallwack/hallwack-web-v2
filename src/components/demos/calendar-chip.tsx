@@ -15,6 +15,8 @@ export interface Drop {
   /** Where the pointer let go, and how far below the chip's top it grabbed. */
   clientY: number
   grab: number
+  /** Where the dragged chip was when let go. */
+  from: DOMRect
 }
 
 export function Chip({
@@ -73,13 +75,19 @@ export function Chip({
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
       if (!from.current) return
       const { grab } = from.current
+      const dragged = e.currentTarget.getBoundingClientRect()
       release(e.currentTarget)
       if (!moved.current) return
       const zone = document
         .elementsFromPoint(e.clientX, e.clientY)
         .find((el) => el.matches('[data-day]'))
       if (zone && e.currentTarget.closest('[data-cal]')?.contains(zone))
-        onDrop({ zone: zone as HTMLElement, clientY: e.clientY, grab })
+        onDrop({
+          zone: zone as HTMLElement,
+          clientY: e.clientY,
+          grab,
+          from: dragged,
+        })
     },
   }
 
@@ -87,7 +95,7 @@ export function Chip({
     <button
       type="button"
       data-id={event.id}
-      className={`${CHIP} ${KIND[event.kind]} ${flash ? 'flash' : ''} ${className}`}
+      className={`${CHIP} ${KIND[event.kind]} ${flash ? 'flash' : ''} ${timed && onRemove ? 'pt-3.5! leading-[1.2]!' : ''} ${className}`}
       style={style}
       aria-label={`${event.title}, ${clock(event.start)} to ${clock(event.end)}. ${hint}`}
       onClick={() => {
@@ -112,15 +120,16 @@ export function Chip({
       {...drag}
     >
       {timed && (
-        <small className="block overflow-hidden text-micro whitespace-nowrap @max-[4.5rem]:invisible">
-          {clock(event.start)}-{clock(event.end)}
+        <small className="block truncate text-micro">
+          {clock(event.start)}
+          <span className="@max-[4.25rem]:hidden">-{clock(event.end)}</span>
         </small>
       )}
       {event.title}
       {onRemove && (
         // Pointer shortcut; keyboards use Delete.
         <span
-          className="absolute top-0 right-0 grid size-6 cursor-pointer place-items-center rounded-sm hover:bg-black/25"
+          className={`absolute right-0 grid cursor-pointer place-items-center rounded-sm hover:bg-black/25 ${timed ? 'top-0 size-4 pointer-coarse:before:absolute pointer-coarse:before:-inset-1' : 'top-1/2 size-6 -translate-y-1/2'}`}
           aria-hidden="true"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
