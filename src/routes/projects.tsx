@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { FieldNote } from '#/components/note'
+import { PosDemo } from '#/components/demos/pos'
+import { Demo, FieldNote } from '#/components/note'
 import { Page, Section, h1, link } from '#/components/ui'
 import { ledger, notes } from '#/content/projects'
 import { seo } from '#/lib/seo'
@@ -36,7 +37,16 @@ function Projects() {
             key={note.title}
             note={note}
             drawing={note.drawingOnProjects !== false}
-          />
+          >
+            {note.title === 'Rooftop Point-of-Sales' && (
+              <Demo
+                name="point of sale"
+                hint="send an order from till to table"
+              >
+                <PosDemo />
+              </Demo>
+            )}
+          </FieldNote>
         ))}
       </Section>
 

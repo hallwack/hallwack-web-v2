@@ -12,6 +12,16 @@ colors:
   demo-booking: "#1668d6"
   demo-break: "#c92a33"
   demo-other: "#7c3aed"
+  demo-action-top: "#2b7bee"
+  demo-action: "#075fe0"
+  demo-action-edge: "#0b57c9"
+  demo-action-hover-top: "#1f6fe0"
+  demo-action-hover: "#0552c4"
+  demo-action-top: "#2b7bee"
+  demo-action: "#075fe0"
+  demo-action-edge: "#0b57c9"
+  demo-action-hover-top: "#1f6fe0"
+  demo-action-hover: "#0552c4"
   paper-dark: "#16181c"
   ink-dark: "#e4e5e8"
   soft-ink-dark: "#a2a7b0"
@@ -90,6 +100,7 @@ typography:
 rounded:
   sm: "3px"
   md: "6px"
+  demo: "8px"
   lg: "10px"
   round: "50%"
 spacing:
@@ -205,6 +216,7 @@ A pen-on-paper palette in two themes: paper, ink and one blue-black ink. Each ro
 ### Product Demo Only
 Event colours of the scheduling calendar example, with white text, the same in both themes. They belong to the product being illustrated, not to the site.
 - **Booking** (#1668d6), **Break** (#c92a33), **Other** (#7c3aed): event chips inside the calendar example.
+- **Action** (#2b7bee to #075fe0, edge #0b57c9; hover #1f6fe0 to #0552c4): the filled button inside the point-of-sale example, with white text.
 
 ### Named Rules
 **The One Pen Rule.** Blue-Black Ink is the only accent of the site: drawings, marks, links and text buttons use it. Frames, the theme toggle and the Spotify card title are Ink; a delete button stays Soft Ink until hover. There is no second accent in either theme. A product demo may carry its own data colours, which never leave the demo.
@@ -240,7 +252,7 @@ A single centred column: 34rem wide, with at least 1.5rem of space on each side.
 
 A field note is two columns, text beside an 8.75rem drawing with a 2rem gap; a wide object such as the plate spans both. At 36rem and below the note becomes one column and the drawing shrinks to 7.5rem. Margin notes hang in the left gutter, 1.75rem outside the column, 10rem wide and right-aligned; at 66rem and below they move inline, left-aligned, under the employer line. At 59rem and below top padding becomes 3.75rem, clearing the theme toggle. The toggle sits 0.75rem from the top and right of the page, outside the column. Headings balance and paragraphs use pretty wrapping.
 
-The system spans two pages in the same column, and moving between them cross-fades over 0.4s (at once with reduced motion). The home page carries the header, the lead notes with their working miniatures (plate, calendar, NFC reader), then a link row (a 1px rule, 1rem above the text) to the projects page, followed by Open source, Work, Study, Stack and the footer. The projects page opens with a back link above its heading, gives the detailed notes with drawings and no demos, then the ledger and the same footer.
+The system spans two pages in the same column, and moving between them cross-fades over 0.4s (at once with reduced motion). The home page carries the header, the lead notes with their working miniatures (plate, calendar, NFC reader), then a link row (a 1px rule, 1rem above the text) to the projects page, followed by Open source, Work, Study, Stack and the footer. The projects page opens with a back link above its heading, gives the detailed notes with drawings and one demo (point of sale, closed by default), then the ledger and the same footer.
 
 ## Elevation & Depth
 
@@ -289,13 +301,16 @@ Ordinary underlined text links. The back link sits above the page heading; the "
 A list at `/blog` (title, date and summary between 1px rules) and a page per post, in the same column. Post bodies are Markdown, styled by `.post` in `src/styles.css`: the site's type and tokens, monospace only for code.  A post with two or more `##`/`###` headings gets an "On this page" list: sticky in the right margin from 66rem, above the body below that, the current section in Blue-Black Ink. A post ends with up to three other posts, newest first, under "Other posts". The home page links to the blog once a post is published.
 
 ### Spotify Card
-A small live status in the header: a 2.75rem square of album art with title and artist on one truncated line each, the Spotify mark at the right in Spotify green (#1ED760, the brand's colour, used for nothing else), a 1px divider, and a state line in Soft Ink, which adds the position in the song while one is playing and, while playing from a public playlist, a last line naming and linking it. Hovering or focusing that name opens a ruled list of the playlist's first five songs above it, where Spotify allows reading them. It is at most 22rem wide, framed by a 1px dashed Ruled Line with 10px corners, with no fill. The track row and the playlist name are separate links; when the card holds one, hover turns the outline solid. It stays hidden until there is something to show, and a local preview shows a labelled placeholder. While a song plays, hovering the card with a mouse shows a 6rem vinyl record that grows in, follows the pointer and shrinks away on leaving, the cover as its label; it turns unless reduced motion is set, and Escape dismisses it.
+A small live status in the header: a 2.75rem square of album art with title and artist on one truncated line each, the Spotify mark at the right in Spotify green (#1ED760, the brand's colour, used for nothing else), a 1px divider, and a state line in Soft Ink, which adds the position in the song while one is playing and, a last line naming and linking the album or public playlist the song was played from. Hovering or focusing that name opens a ruled list of the playlist's first five songs above it, where Spotify allows reading them. It is at most 22rem wide, framed by a 1px dashed Ruled Line with 10px corners, with no fill. The track row and the album or playlist name are separate links; when the card holds one, hover turns the outline solid. It stays hidden until there is something to show, and a local preview shows a labelled placeholder. While a song plays, hovering the card with a mouse shows a 6rem vinyl record that grows in, follows the pointer and shrinks away on leaving, the cover as its label; it turns unless reduced motion is set, and Escape dismisses it.
 
 ### Expandable Demo
 Each home page demo (plate, calendar, card reader) sits under its note in a native details element. The plate is open by default; the other two are closed. The summary is a small blue text link with a chevron that turns when open, reading "Try the …" or "Close the …". The closed calendar and card reader add a plain Soft Ink hint after the link saying what you can do. The closed note keeps its ink drawing beside the text. The demo unfolds and folds over 0.45s (at once with reduced motion or where the browser cannot). Hidden in print.
 
 ### Scheduling Calendar (product demo)
 A working miniature of one client feature, spanning the full note width at 0.8125rem. It has a title with Prev and Next buttons, a tab track (Day, Week, Month, Resource, List) on Blue Wash with the chosen tab on Paper, ruled grids in 1px Ruled Line, coloured event chips that drag (or move with arrow keys) across times, days and barbers, "Add booking", "Add break" and "Start again" text buttons (an added event lands in a random free slot on screen and is ringed briefly), an × on each chip outside Month view to remove it; the List view shows ten rows with a "Load more" button that unfolds the rest and then reads "Show less", a live status line and a note that the bookings are made up. Its chrome uses the site tokens; only the chips use the demo colours. Days outside the month sit on Blue Wash. Week view keeps readable columns and scrolls sideways on narrow screens, with the hours pinned. "Start again" eases the height, pops back only the events that had gone or moved, and fades out added ones. The add and start-again buttons sit above the view, so a growing list never moves them. A new view or date fades in (Prev and Next slide from their side), an added chip grows in, a moved one slides to its place and a removed one fades; none of this with reduced motion. Hidden in print.
+
+### Point-of-Sale Simulation (product demo)
+Three station screens side by side (Cashier, Kitchen / bar, Waiter), each a 1.6px Ink frame with 10px corners and a fixed height; stacked at 36rem and below. A full-width Menu card sits above them; picking from its made-up items adds to the cashier's order, and after payment the order card then travels to the kitchen/bar screen, on "Mark ready" to the waiter, and on "Served" fades away. Items pop into the till as they are added, a screen's frame lights Blue-Black Ink as a card lands, and the cards left in a queue slide up. "Play an order" steps one order through by itself (the visitor's picked items if there are any), can be stopped, and is off while a payment made by hand runs; "Start again" sits with it above the screens. Cards move at once with reduced motion. Its buttons illustrate the product and stay inside the demo (8px corners): menu items are outlined with a plus, "Take payment" is filled blue with a soft top highlight, "Mark ready" and "Served" are outlined and span their card, and it shows a spinner while the pretend payment runs. At 36rem and below, Total and "Take payment" move to an order bar under the menu that sticks to the bottom of the screen and reports when an order is sent. Hidden in print.
 
 ### NFC Simulation (product demo)
 A miniature of the card reader middleware: a 12rem line drawing (Ink reader, blue card) beside a newest-first log of at most four messages, with text buttons "Tap card" or "Remove card" and "Lift it too fast", a live status and a note that the card numbers are made up. Log rows sit under 1px rules: event name in 600, time at right, payload below in monospace. The card slides onto the reader over 0.4s and the read marks fade in; with reduced motion both change at once. One column at 36rem and below; hidden in print.

@@ -26,6 +26,12 @@
   --color-booking: #1668d6;
   --color-break: #c92a33;
   --color-other: #7c3aed;
+  /* The filled button of an illustrated product: top, bottom, edge, hover. */
+  --color-action-top: #2b7bee;
+  --color-action: #075fe0;
+  --color-action-edge: #0b57c9;
+  --color-action-hover-top: #1f6fe0;
+  --color-action-hover: #0552c4;
   --color-white: #fff;
   --color-transparent: transparent;
 
@@ -42,6 +48,12 @@
   --breakpoint-gutter: 66rem;
 
   --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-spin: spin 0.8s linear infinite;
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
   --animate-twinkle: twinkle 4s ease-in-out infinite;
   @keyframes twinkle {
     0%,
@@ -82,6 +94,50 @@
     cursor: default;
     color: var(--color-soft);
     text-decoration-line: none;
+  }
+}
+
+/* Buttons of the product being illustrated, for use inside a demo only. */
+@utility demo-button {
+  display: inline-flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 500;
+  &:hover {
+    background: var(--color-wash);
+  }
+  &:active {
+    translate: 0 1px;
+  }
+  &[aria-disabled='true'] {
+    cursor: default;
+    color: var(--color-soft);
+    &:hover {
+      background: var(--color-paper);
+    }
+    &:active {
+      translate: none;
+    }
+  }
+}
+@utility demo-button-primary {
+  border-color: var(--color-action-edge);
+  background: linear-gradient(var(--color-action-top), var(--color-action));
+  box-shadow: inset 0 1px 0 #ffffff40;
+  color: #fff;
+  &:hover {
+    background: linear-gradient(
+      var(--color-action-hover-top),
+      var(--color-action-hover)
+    );
   }
 }
 
