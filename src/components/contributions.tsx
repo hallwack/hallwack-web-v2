@@ -99,6 +99,7 @@ function Grid({
   sample?: boolean
 }) {
   const grid = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const tip = useRef<HTMLDivElement>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const [day, setDay] = useState<Day>()
@@ -115,9 +116,11 @@ function Grid({
 
   const pick = (index: number) => {
     const node = cell(index)!
-    const width = grid.current!.offsetWidth
+    // On a touch screen the grid is wider than its window and scrolls.
+    const { scrollLeft, parentElement: column } = scroller.current!
+    const width = column!.clientWidth
     const half = Math.min(256, width) / 2
-    const centre = node.offsetLeft + node.offsetWidth / 2
+    const centre = node.offsetLeft - scrollLeft + node.offsetWidth / 2
     const left = Math.min(Math.max(centre - half, 0), width - half * 2)
     setPicked({
       day: days[index],
@@ -150,6 +153,11 @@ function Grid({
     setActive(next)
     cell(next)?.focus()
   }
+
+  // Start at the newest week.
+  useEffect(() => {
+    scroller.current!.scrollLeft = scroller.current!.scrollWidth
+  }, [])
 
   // Fill the grid in the first time it is scrolled into view.
   useEffect(() => {
@@ -208,30 +216,37 @@ function Grid({
   return (
     <div className="relative mt-5">
       <div
-        ref={grid}
-        className={`commit-grid grid grid-flow-col grid-cols-[repeat(26,minmax(0,1fr))] grid-rows-[repeat(7,auto)] gap-0.5 ${revealed ? 'reveal' : ''}`}
-        role="group"
-        aria-label={`${summary} Choose a day for its detail.`}
-        onKeyDown={arrows}
-        onPointerMove={follow}
-        onPointerLeave={(e) => {
-          if (e.pointerType === 'mouse') setShown(false)
-        }}
+        ref={scroller}
+        className="pointer-coarse:-m-1 pointer-coarse:overflow-x-auto pointer-coarse:p-1"
+        // The popover points at a day, so it goes when the days move.
+        onScroll={() => setOpen(false)}
       >
-        {days.map((d, i) => (
-          <button
-            key={d.date}
-            type="button"
-            data-index={i}
-            tabIndex={i === active ? 0 : -1}
-            aria-label={label(d)}
-            aria-expanded={open && picked?.day.date === d.date}
-            className={`aspect-square cursor-pointer rounded-[2px] aria-expanded:outline-2 aria-expanded:outline-ink motion-safe:transition-[scale] motion-safe:hover:scale-135 ${LEVEL[d.level]}`}
-            // week by week, left to right
-            style={{ animationDelay: `${Math.floor(i / 7) * 30}ms` }}
-            onClick={() => pick(i)}
-          />
-        ))}
+        <div
+          ref={grid}
+          className={`commit-grid grid grid-flow-col grid-cols-[repeat(26,minmax(0,1fr))] grid-rows-[repeat(7,auto)] gap-0.5 pointer-coarse:min-w-[42.2rem] ${revealed ? 'reveal' : ''}`}
+          role="group"
+          aria-label={`${summary} Choose a day for its detail.`}
+          onKeyDown={arrows}
+          onPointerMove={follow}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setShown(false)
+          }}
+        >
+          {days.map((d, i) => (
+            <button
+              key={d.date}
+              type="button"
+              data-index={i}
+              tabIndex={i === active ? 0 : -1}
+              aria-label={label(d)}
+              aria-expanded={open && picked?.day.date === d.date}
+              className={`aspect-square cursor-pointer rounded-[2px] aria-expanded:outline-2 aria-expanded:outline-ink motion-safe:transition-[scale] motion-safe:hover:scale-135 ${LEVEL[d.level]}`}
+              // week by week, left to right
+              style={{ animationDelay: `${Math.floor(i / 7) * 30}ms` }}
+              onClick={() => pick(i)}
+            />
+          ))}
+        </div>
       </div>
       <p className="mt-2 text-meta text-soft">
         {summary}{' '}

@@ -28,7 +28,8 @@ const HEAD =
   'grid h-8 place-items-center overflow-hidden border-r border-b border-rule text-center leading-[1.15] text-soft'
 const NAV = 'min-h-9 cursor-pointer border border-rule px-3'
 const TAB =
-  'min-w-0 flex-1 cursor-pointer rounded-md py-1.5 text-soft aria-pressed:bg-paper aria-pressed:font-semibold aria-pressed:text-ink'
+  'relative min-w-0 flex-1 cursor-pointer rounded-md py-1.5 text-soft motion-safe:transition-colors motion-safe:duration-300 aria-pressed:font-semibold aria-pressed:text-ink'
+const CHOSEN_TAB = '[aria-pressed="true"]'
 const MOVE_HINT = 'Drag or use arrow keys to move. Press Delete to remove.'
 
 interface Column {
@@ -56,6 +57,7 @@ export function CalendarDemo() {
   const restartFrom = useRef({ height: 0, unmoved: new Set<string>() })
   const rowList = useRef<HTMLUListElement>(null)
   const grownFrom = useRef<number>(null) // list height before "Load more"
+  const switchFrom = useRef(0) // body height before a change of tab
   const nextId = useRef(events.length + 1)
   const root = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string>(null)
@@ -97,10 +99,27 @@ export function CalendarDemo() {
     })
   }, [restarts])
 
+  // A new view eases from the old one's height, so what follows does not jump.
+  useLayoutEffect(() => {
+    const node = body.current
+    const from = switchFrom.current
+    switchFrom.current = 0
+    if (!node || !from) return
+    const sizing = resize(node, from, node.offsetHeight)
+    if (sizing) sizing.onfinish = () => sizing.cancel()
+  }, [view])
+
   const chip = (id: number) =>
     root.current?.querySelector<HTMLElement>(`[data-id="${id}"]`)
 
-  const show = (nextView: View, day = current, motion = 'enter-fade') => {
+  // Another tab slides in from the side that tab is on.
+  const toward = (nextView: View) => {
+    const way = VIEWS.indexOf(nextView) - VIEWS.indexOf(view)
+    return way > 0 ? 'enter-next' : way < 0 ? 'enter-prev' : 'enter-fade'
+  }
+
+  const show = (nextView: View, day = current, motion = toward(nextView)) => {
+    if (nextView !== view) switchFrom.current = body.current!.offsetHeight
     setEnter(motion)
     setView(nextView)
     setCurrent(day)
@@ -146,6 +165,18 @@ export function CalendarDemo() {
 
   const remove = (event: CalEvent) => {
     const node = chip(event.id)
+    if (node === document.activeElement) {
+      // Focus goes to the neighbouring event, or the tab when none is left.
+      const chips = [
+        ...root.current!.querySelectorAll<HTMLElement>('[data-id]'),
+      ]
+      const at = chips.indexOf(node as HTMLElement)
+      const rest = chips.filter((other) => other !== node)
+      const near = rest.at(at) ?? rest.at(-1)
+      pendingFocus.current = near
+        ? `[data-id="${near.dataset.id}"]`
+        : CHOSEN_TAB
+    }
     if (node) fadeAway(node, root.current!)
     setEvents(events.filter((e) => e !== event))
     setFlash(0)
@@ -360,7 +391,11 @@ export function CalendarDemo() {
         {Array.from({ length: cells }, (_, i) => {
           const day = add(first, i)
           const list = eventsOn(events, day)
-          const open = () => show('Day', day)
+          // The date pressed goes away with the month, so focus moves to Day.
+          const open = () => {
+            pendingFocus.current = CHOSEN_TAB
+            show('Day', day)
+          }
           const flashed = list.findIndex((e) => e.id === flash)
           const visible =
             flashed > 1 ? [list[0], list[flashed]] : list.slice(0, 2)
@@ -389,7 +424,7 @@ export function CalendarDemo() {
               {list.length > 2 && (
                 <button
                   type="button"
-                  className="cursor-pointer self-start text-tiny text-soft"
+                  className="cursor-pointer self-start text-tiny text-soft pointer-coarse:min-h-6"
                   onClick={open}
                 >
                   +{list.length - 2} more
@@ -525,38 +560,47 @@ export function CalendarDemo() {
           </button>
         </span>
       </div>
-      <div className="my-2.5 flex justify-between gap-1 rounded-lg bg-wash p-1">
+      {/* Smallest phones: tighter and a size down, so "Resource" fits its tab. */}
+      <div className="relative my-2.5 flex justify-between gap-1 rounded-lg bg-wash p-1 max-[23rem]:gap-0.5 max-[23rem]:p-0.5 max-[23rem]:[--tab-gap:0.125rem] max-[23rem]:text-tiny">
+        {/* The chosen tab's paper, which slides to the next one picked. */}
+        <span
+          className="absolute inset-y-1 left-1 w-[calc((100%-1.5rem)/5)] max-[23rem]:inset-y-0.5 max-[23rem]:left-0.5 max-[23rem]:w-[calc((100%-0.75rem)/5)] rounded-md bg-paper forced-colors:border-2 forced-colors:border-[CanvasText] motion-safe:transition-[translate] motion-safe:duration-300 motion-safe:ease-ink"
+          style={{
+            translate: `calc(${VIEWS.indexOf(view)} * (100% + var(--tab-gap, 0.25rem)))`,
+          }}
+          aria-hidden="true"
+        />
         {VIEWS.map((v) => (
           <button
             key={v}
             type="button"
             className={TAB}
             aria-pressed={v === view}
-            onClick={() => show(v)}
+            onClick={() => v !== view && show(v)}
           >
             {v}
           </button>
         ))}
       </div>
       {/* Above the view, so a growing list never moves them. */}
-      <div className="flex flex-wrap items-center gap-x-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="text-button"
+          className="btn"
           onClick={() => addRandom('Booking', 'booking')}
         >
           Add booking
         </button>
         <button
           type="button"
-          className="text-button"
+          className="btn"
           onClick={() => addRandom('Break', 'break')}
         >
           Add break
         </button>
         <button
           type="button"
-          className="text-button"
+          className="text-button ml-2"
           onClick={() => {
             // Events that the sample does not have fade out where they were.
             const sample = sampleEvents()

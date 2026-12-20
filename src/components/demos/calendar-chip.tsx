@@ -95,7 +95,7 @@ export function Chip({
     <button
       type="button"
       data-id={event.id}
-      className={`${CHIP} ${KIND[event.kind]} ${flash ? 'flash' : ''} ${timed && onRemove ? 'pt-3.5! leading-[1.2]!' : ''} ${className}`}
+      className={`${CHIP} ${KIND[event.kind]} ${flash ? 'flash' : ''} ${timed ? '' : 'pointer-coarse:min-h-6'} ${timed && onRemove ? 'pt-3.5! leading-[1.2]!' : ''} ${className}`}
       style={style}
       aria-label={`${event.title}, ${clock(event.start)} to ${clock(event.end)}. ${hint}`}
       onClick={() => {

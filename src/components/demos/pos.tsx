@@ -206,7 +206,7 @@ export function PosDemo() {
   const payButton = (className: string) => (
     <button
       type="button"
-      className={`demo-button ${className} ${total && !paying ? 'demo-button-primary' : ''}`}
+      className={`btn ${className} ${total && !paying ? 'btn-primary' : ''}`}
       aria-disabled={busy || !total}
       onClick={() => busy || !total || pay()}
     >
@@ -237,7 +237,7 @@ export function PosDemo() {
             <p className="text-soft">{o.items}</p>
             <button
               type="button"
-              className="demo-button mt-1.5 w-full"
+              className="btn mt-1.5 w-full"
               aria-disabled={busy}
               aria-label={`${action}: order ${o.id}`}
               onClick={() => busy || act(o.id)}
@@ -258,10 +258,10 @@ export function PosDemo() {
       aria-label="Example point of sale, three stations"
     >
       {/* Above the screens, so nothing that happens below can move them. */}
-      <div className="flex flex-wrap gap-x-6">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"
-          className="text-button"
+          className="btn"
           aria-disabled={paying && !playing}
           onClick={play}
         >
@@ -290,7 +290,7 @@ export function PosDemo() {
               <button
                 key={m.name}
                 type="button"
-                className="demo-button"
+                className="btn"
                 aria-disabled={busy}
                 aria-label={`Add ${m.name}, ${m.price} thousand rupiah`}
                 onClick={() => busy || add(m.name)}

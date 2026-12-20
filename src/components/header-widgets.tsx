@@ -4,30 +4,6 @@ import { useEffect, useState } from 'react'
 import { link } from './ui'
 import { Vinyl, useVinyl } from './vinyl'
 
-const clock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Jakarta',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-export function LocalTime() {
-  const [time, setTime] = useState<string>()
-  useEffect(() => {
-    const tick = () => setTime(clock.format(new Date()))
-    tick()
-    const timer = setInterval(tick, 30000)
-    return () => clearInterval(timer)
-  }, [])
-
-  return (
-    <p className="mt-4 origin-left -rotate-[1.2deg] font-hand text-body text-blue">
-      {time
-        ? `It is ${time} in Bekasi, West Java, where I am.`
-        : 'Based in Bekasi, West Java.'}
-    </p>
-  )
-}
-
 interface Track {
   playing: boolean
   title: string
@@ -104,7 +80,7 @@ function Card() {
   // Two links cannot nest, so the frame is a div around the track and playlist.
   return (
     <div
-      className="mt-3 rounded-[10px] border border-dashed border-rule p-2 has-[a[href]]:hover:border-solid"
+      className="lifted mt-3 rounded-[10px] p-2 has-[a[href]]:hover:border-blue"
       {...vinyl.handlers}
     >
       <a

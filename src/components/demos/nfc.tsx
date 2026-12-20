@@ -115,10 +115,10 @@ export function NfcDemo() {
           </li>
         ))}
       </ul>
-      <div className="col-span-full flex flex-wrap gap-x-6">
+      <div className="col-span-full flex flex-wrap gap-2 text-meta">
         <button
           ref={tapButton}
-          className="text-button"
+          className="btn"
           type="button"
           disabled={busy}
           onClick={tap}
@@ -127,7 +127,7 @@ export function NfcDemo() {
         </button>
         <button
           ref={quickButton}
-          className="text-button"
+          className="btn"
           type="button"
           disabled={busy || present}
           onClick={quick}
