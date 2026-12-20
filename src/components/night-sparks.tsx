@@ -1,26 +1,27 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-// [across, down, size in px, seconds per twinkle, delay]
-const STARS = [
-  [0.55, 0.08, 12, 4.2, 0],
-  [0.3, 0.14, 9, 5.5, 1.3],
-  [0.78, 0.27, 8, 3.6, 0.6],
-  [0.62, 0.33, 13, 5, 2.4],
-  [0.18, 0.46, 10, 4.6, 1.9],
-  [0.85, 0.52, 9, 6, 0.2],
-  [0.42, 0.63, 8, 3.9, 2.9],
-  [0.25, 0.7, 12, 5.2, 0.9],
-  [0.7, 0.79, 10, 4.4, 3.3],
-  [0.48, 0.86, 8, 5.8, 1.6],
-  [0.12, 0.93, 9, 4, 2.1],
-  [0.66, 0.95, 11, 5.4, 0.4],
-] as const
+const COUNT = 12
+
+const between = (min: number, max: number) => min + Math.random() * (max - min)
+
+// New places on every visit. Each star has its own horizontal band, so they are
+// scattered without bunching up.
+const scatter = () =>
+  Array.from({ length: COUNT }, (_, i) => ({
+    side: Math.random() < 0.5 ? 'left' : 'right',
+    across: Math.random(),
+    down: (i + Math.random()) / COUNT,
+    size: between(8, 13),
+    seconds: between(3.5, 6),
+    delay: between(0, 6),
+  }))
 
 const GUTTER = 'max(1.5rem, (100% - 34rem) / 2)'
 
 /** Ink sparks in the margins, for night-time visitors in dark mode. */
 export function NightSparks() {
   const ref = useRef<HTMLDivElement>(null)
+  const [sparkles] = useState(scatter)
 
   useEffect(() => {
     const sparks = ref.current!
@@ -36,7 +37,7 @@ export function NightSparks() {
       const height = innerHeight
       stars.forEach((star, i) => {
         const home = star.offsetTop
-        const speed = (STARS[i][2] - 6) / 16
+        const speed = (sparkles[i].size - 6) / 16
         const y = reduced.matches
           ? home
           : (((home - scrollY * speed) % height) + height) % height
@@ -73,16 +74,16 @@ export function NightSparks() {
       clearInterval(timer)
       cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [sparkles])
 
   return (
     <div
       ref={ref}
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-40 print:hidden"
       aria-hidden="true"
       hidden
     >
-      {STARS.map(([across, down, size, seconds, delay], i) => (
+      {sparkles.map(({ side, across, down, size, seconds, delay }, i) => (
         <span
           key={i}
           className="absolute motion-safe:animate-twinkle"
@@ -92,8 +93,7 @@ export function NightSparks() {
             height: size,
             animationDuration: `${seconds}s`,
             animationDelay: `-${delay}s`,
-            [i % 2 ? 'right' : 'left']:
-              `calc((${GUTTER} - ${size}px) * ${across})`,
+            [side]: `calc((${GUTTER} - ${size}px) * ${across})`,
           }}
         >
           <svg
