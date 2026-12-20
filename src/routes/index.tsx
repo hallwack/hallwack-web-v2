@@ -3,15 +3,17 @@ import { Contributions } from '#/components/contributions'
 import { CalendarDemo } from '#/components/demos/calendar'
 import { NfcDemo } from '#/components/demos/nfc'
 import { PlateDemo } from '#/components/demos/plate'
-import { LocalTime, SpotifyCard } from '#/components/header-widgets'
+import { SpotifyCard } from '#/components/header-widgets'
 import { Demo, FieldNote } from '#/components/note'
+import { PostDate } from '#/components/post-date'
 import {
   CV,
   EMAIL,
   GITHUB,
+  ICONS,
+  Icon,
   Page,
   Section,
-  action,
   h1,
   link,
   newTab,
@@ -95,8 +97,8 @@ function Entry({
 }
 
 function Home() {
-  // No link to the blog until there is something in it.
-  const hasPosts = Route.useLoaderData().length > 0
+  // Newest first; the section stays away until there is something in it.
+  const posts = Route.useLoaderData().slice(0, 3)
 
   return (
     <Page skipTo="work">
@@ -110,24 +112,27 @@ function Home() {
           warehouses, point of sale, memberships and online shops, mostly with
           Laravel, React, Next.js, TypeScript and Node.js.
         </p>
-        <p className="mt-4 flex flex-wrap gap-x-6">
-          <a className={action} href={`mailto:${EMAIL}`}>
+        <p className="mt-5 mb-6 flex flex-wrap items-center gap-2 text-meta">
+          <a className="btn btn-primary" href={`mailto:${EMAIL}`}>
+            <Icon d={ICONS.mail} />
             Email me
           </a>
-          <a className={action} href={CV} {...newTab}>
-            View CV (PDF)
+          <a className="btn" href={CV} {...newTab}>
+            <Icon d={ICONS.page} />
+            <span>
+              View CV <span className="max-[22rem]:sr-only">(PDF)</span>
+            </span>
           </a>
-          <a className={action} href={GITHUB} {...newTab}>
-            GitHub
+          <a
+            className="btn tip relative size-9 p-0 pointer-coarse:size-11"
+            href={GITHUB}
+            aria-label="GitHub"
+            {...newTab}
+          >
+            <Icon d={ICONS.github} />
           </a>
-          {hasPosts && (
-            <Link className={action} to="/blog">
-              Blog
-            </Link>
-          )}
         </p>
         <SpotifyCard />
-        <LocalTime />
       </header>
 
       <Section id="work" headingId="work-h" title="Three to start with" first>
@@ -146,9 +151,10 @@ function Home() {
             <NfcDemo />
           </Demo>
         </FieldNote>
-        <p className="border-t border-rule pt-4">
-          <Link className={link} to="/projects">
+        <p className="border-t border-rule pt-4 text-meta">
+          <Link className="btn" to="/projects">
             All 14 projects
+            <Icon d={ICONS.arrow} />
           </Link>
         </p>
       </Section>
@@ -203,6 +209,33 @@ function Home() {
           ))}
         </dl>
       </Section>
+
+      {posts.length > 0 && (
+        <Section headingId="writing-h" title="Writing">
+          <ul>
+            {posts.map((post) => (
+              <li
+                key={post.slug}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-rule py-5"
+              >
+                <h3 className="text-base">
+                  <Link className={link} to="/blog/$slug" params={post}>
+                    {post.title}
+                  </Link>
+                </h3>
+                <PostDate date={post.date} />
+                <p className="mt-2 w-full">{post.summary}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="border-t border-rule pt-4 text-meta">
+            <Link className="btn" to="/blog">
+              All posts
+              <Icon d={ICONS.arrow} />
+            </Link>
+          </p>
+        </Section>
+      )}
     </Page>
   )
 }

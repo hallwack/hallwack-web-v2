@@ -22,7 +22,7 @@ interface MyRouterContext {
 }
 
 const favicon =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24C10 10 15 6 16 12s2 12 10-4' fill='none' stroke='%2324406b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24C10 10 15 6 16 12s2 12 10-4' fill='none' stroke='%23056dff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
 
 // Applies a stored theme before first paint.
 const themeScript =
