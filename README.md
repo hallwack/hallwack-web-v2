@@ -237,7 +237,7 @@ When the token expires the grid disappears; create a new one.
 
 Set `VITE_SITE_URL` to the public address (no trailing slash) before building. Without it, pages have no canonical link or share image.
 
-Titles and descriptions are set per route with `seo()` in `src/lib/seo.ts`. `/sitemap.xml` and `/robots.txt` are generated; published posts join the sitemap on their own. The share image is `public/og.png`.
+Titles and descriptions are set per route with `seo()` in `src/lib/seo.ts`. `/sitemap.xml` and `/robots.txt` are generated; published posts join the sitemap on their own. The share image is `public/og.png`. The CV PDF is kept out of search results by a header set in `vite.config.ts`.
 
 ## Spotify card
 

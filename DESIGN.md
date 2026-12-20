@@ -255,7 +255,7 @@ Flat. There are no depth shadows and no raised or floating surfaces. Separation 
 
 **The Contribution Grid.** Under Open source, 26 weeks of GitHub contributions as small squares in four strengths of the accent (empty days in Wash), with a one-line total and a profile link. Hovering or tapping a day shows an Ink tooltip with its count and date that follows the pointer, fading and growing in and out (at once with reduced motion). The grid spans the column. Clicking or tapping a day opens a popover below it (Paper, 1px Ruled Line), which grows out of the square and slides across to the next one picked (no motion when reduced) listing the public repositories worked on; private ones are only counted, never named. Arrow keys move between days, Enter opens, Escape closes. The squares fill in week by week when first scrolled into view, and a hovered square grows slightly; both off under reduced motion. Real data only: hidden when unavailable, labelled sample data in local preview.
 
-**The Night Sparks.** In dark mode between 18:00 and 06:00 local time, twelve small four-point stars in Blue-Black Ink twinkle in the side margins, behind everything and never over the text column. As the page scrolls they drift with parallax, larger ones faster, and wrap around the screen. Still under reduced motion; hidden in print.
+**The Night Sparks.** In dark mode between 18:00 and 06:00 local time, twelve small four-point stars in Blue-Black Ink, at 40% opacity and placed at random on each visit, twinkle in the side margins, behind everything and never over the text column. As the page scrolls they drift with parallax, larger ones faster, and wrap around the screen. Still under reduced motion; hidden in print.
 
 ## Shapes
 
