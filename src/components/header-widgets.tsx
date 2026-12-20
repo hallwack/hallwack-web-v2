@@ -37,7 +37,9 @@ interface Track {
   cover: string
   progress: number
   duration: number
-  /** Set while playing from a public playlist. */
+  /** Set when the song was played from its album. */
+  album: { name: string; url: string } | null
+  /** Set when the song was played from a public playlist. */
   playlist: {
     name: string
     url: string
@@ -148,6 +150,19 @@ function Card() {
           </span>
         )}
       </p>
+      {track?.album && (
+        <p className="flex gap-1 text-meta text-soft">
+          from album
+          <a
+            className={`block min-w-0 truncate ${link}`}
+            href={track.album.url || undefined}
+            target="_blank"
+            rel="noopener"
+          >
+            {track.album.name}
+          </a>
+        </p>
+      )}
       {track?.playlist && <Playlist {...track.playlist} />}
       {track?.playing && (
         <Vinyl art={track.cover} ref={vinyl.ref} shown={vinyl.shown} />
@@ -160,7 +175,7 @@ function Card() {
 function Playlist({ name, url, songs }: NonNullable<Track['playlist']>) {
   return (
     <div className="flex gap-1 text-meta text-soft">
-      From
+      from
       <div className="group/list relative min-w-0">
         <a
           className={`peer block truncate ${link}`}

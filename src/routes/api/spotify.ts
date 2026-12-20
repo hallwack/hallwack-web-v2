@@ -9,7 +9,11 @@ interface Track {
   duration_ms: number
   artists: Array<{ name: string }>
   external_urls?: { spotify?: string }
-  album?: { images?: Array<{ url: string }> }
+  album?: {
+    name: string
+    external_urls?: { spotify?: string }
+    images?: Array<{ url: string }>
+  }
 }
 
 const reply = (body: object, status = 200, maxAge = 30) =>
@@ -102,7 +106,12 @@ async function nowPlaying() {
   }
   if (!track) {
     const recent = await get('/recently-played?limit=1')
-    if (recent.ok) track = (await recent.json()).items?.[0]?.track ?? null
+    if (recent.ok) {
+      const last = (await recent.json()).items?.[0]
+      // The context has to be the one this song was played from.
+      track = last?.track ?? null
+      context = last?.context ?? null
+    }
   }
   if (!track) return reply({ error: 'nothing to show' }, 404)
 
@@ -112,6 +121,14 @@ async function nowPlaying() {
     progress,
     duration: track.duration_ms,
     playlist: await publicPlaylist(token, context),
+    // Named only when the song was played from its album.
+    album:
+      context?.type === 'album' && track.album
+        ? {
+            name: track.album.name,
+            url: track.album.external_urls?.spotify ?? '',
+          }
+        : null,
     title: track.name,
     artist: track.artists.map((a) => a.name).join(', '),
     url: track.external_urls?.spotify ?? '',
