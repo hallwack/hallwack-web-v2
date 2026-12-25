@@ -8,6 +8,8 @@ visitor → nginx (HTTPS, cache) → Node on 127.0.0.1:3000 → Spotify, GitHub
 
 These steps are for Ubuntu 24.04 or Debian 12. Replace `example.com` with your domain throughout.
 
+**Using Cloudflare Tunnel?** Do steps 1 to 5, then [the tunnel section](#cloudflare-tunnel) in place of steps 6 and 7. You do not need nginx, certbot, `A` records or open web ports, so skip `nginx` in step 1 and `ufw allow 'Nginx Full'`.
+
 ## Before you start
 
 - A VPS with SSH access and a user that can use `sudo`.
@@ -180,6 +182,22 @@ sudo certbot renew --dry-run
 
 Choose to redirect HTTP to HTTPS if asked. Renewal is automatic.
 
+## Cloudflare Tunnel
+
+```
+visitor → Cloudflare (HTTPS, cache) → cloudflared on the VPS → Node on 127.0.0.1:3000
+```
+
+1. In the Cloudflare dashboard, open **Zero Trust → Networks → Tunnels**. Create a tunnel, or open the one this VPS already runs. For a new one, run the install command shown there on the VPS.
+2. Add a public hostname (also called a published application route): `example.com`, service `HTTP`, URL `localhost:3000`. Cloudflare creates the DNS record; delete any old `A` or `AAAA` record for that name first.
+3. Send `www` to the bare domain: add a proxied `A` record for `www` pointing to `192.0.2.1`, then under **Rules → Redirect Rules** use the "Redirect from WWW to root" template.
+4. Under **SSL/TLS → Edge Certificates**, turn on **Always Use HTTPS**.
+5. Under **Caching → Cache Rules**, match URI paths starting with `/api/`, choose **Eligible for cache**, and have the edge TTL follow the `Cache-Control` header. Without this, visitors' requests reach the server and it may call Spotify or GitHub more often.
+
+If `cloudflared` runs in Docker, `localhost` means the container itself: use host networking.
+
+Then continue with step 8. Where Troubleshooting says to clear the nginx cache, use **Caching → Purge Cache** instead, and for `502` also check `systemctl status cloudflared`.
+
 ## 8. Check it
 
 ```bash
@@ -206,6 +224,48 @@ sudo systemctl restart portfolio
 The build replaces `.output/` while the old server is still running, so a visitor may see an error for the minute or so this takes. For a portfolio that is usually acceptable.
 
 To go back to an earlier version, `git checkout <commit>`, then repeat the last three commands. Return with `git checkout main`.
+
+## Automatic deploys with GitHub Actions
+
+`.github/workflows/deploy.yml` runs on every push to `main`: it lints and builds on GitHub, copies `.output/` to the VPS, restarts the service, and restores the previous version if the new one does not answer. Finish steps 1 to 7 first. The server's `.env` stays on the server.
+
+On the VPS, let `portfolio` restart its own service and nothing else:
+
+```bash
+sudo apt install -y rsync curl
+echo 'portfolio ALL=(root) NOPASSWD: /usr/bin/systemctl restart portfolio' | sudo tee /etc/sudoers.d/portfolio
+sudo chmod 440 /etc/sudoers.d/portfolio
+sudo visudo -c
+```
+
+On your own computer, make a key used only for deploys:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/portfolio_deploy -N '' -C github-actions
+cat ~/.ssh/portfolio_deploy.pub
+```
+
+On the VPS, allow that key (paste the public line in place of `PUBLIC_KEY`):
+
+```bash
+sudo -u portfolio mkdir -p -m 700 /srv/portfolio/.ssh
+echo 'PUBLIC_KEY' | sudo -u portfolio tee -a /srv/portfolio/.ssh/authorized_keys
+sudo -u portfolio chmod 600 /srv/portfolio/.ssh/authorized_keys
+```
+
+On GitHub, under **Settings → Secrets and variables → Actions**:
+
+| Name              | Kind     | Value                                                    |
+| ----------------- | -------- | -------------------------------------------------------- |
+| `VPS_HOST`        | Secret   | The server's IP address or host name                     |
+| `VPS_SSH_KEY`     | Secret   | The whole of `~/.ssh/portfolio_deploy` (the private key) |
+| `VPS_KNOWN_HOSTS` | Secret   | Output of `ssh-keyscan -t ed25519 YOUR_VPS_HOST`         |
+| `VITE_SITE_URL`   | Variable | `https://example.com`, no trailing slash                 |
+| `VPS_PORT`        | Variable | Only if SSH is not on port 22; add `-p` to `ssh-keyscan` |
+
+Compare the scanned key with `cat /etc/ssh/ssh_host_ed25519_key.pub` on the VPS. `VPS_HOST` must be written exactly as you gave it to `ssh-keyscan`.
+
+Then push to `main`, or start it by hand under **Actions → Deploy → Run workflow**.
 
 ## Troubleshooting
 
