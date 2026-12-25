@@ -1,57 +1,50 @@
 import { ClientOnly } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { spotifyQuery } from '#/lib/queries'
+import type { Track } from '#/lib/queries'
 import { link } from './ui'
 import { Vinyl, useVinyl } from './vinyl'
-
-interface Track {
-  playing: boolean
-  title: string
-  artist: string
-  url: string
-  art: string
-  cover: string
-  progress: number
-  duration: number
-  /** Set when the song was played from its album. */
-  album: { name: string; url: string } | null
-  /** Set when the song was played from a public playlist. */
-  playlist: {
-    name: string
-    url: string
-    songs: Array<{ title: string; artist: string }>
-  } | null
-}
 
 const songTime = (ms: number) => {
   const seconds = Math.floor(ms / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-/** Filled by /api/spotify; hidden until there is something to show. */
+/** Filled by /api/spotify; a skeleton holds its place until the first answer. */
 export function SpotifyCard() {
   return (
-    <ClientOnly>
+    <ClientOnly fallback={<CardSkeleton />}>
       <Card />
     </ClientOnly>
   )
 }
 
+/** Same frame and rows as the card, so nothing shifts when it fills in. */
+function CardSkeleton() {
+  return (
+    <div
+      className="lifted mt-3 rounded-[10px] p-2"
+      role="status"
+      aria-label="Loading Spotify"
+    >
+      <div className="flex items-center gap-3 border-b border-rule pb-2">
+        <span className="size-11 flex-none rounded-md bg-wash motion-safe:animate-pulse" />
+        <span className="grid min-w-0 flex-1 gap-1.5">
+          <span className="h-3.5 w-3/5 rounded bg-wash motion-safe:animate-pulse" />
+          <span className="h-3 w-2/5 rounded bg-wash motion-safe:animate-pulse" />
+        </span>
+        <span className="mr-1 size-[1.3125rem] flex-none rounded-full bg-wash motion-safe:animate-pulse" />
+      </div>
+      <p className="pt-1.5">
+        <span className="block h-3 w-1/3 rounded bg-wash motion-safe:animate-pulse" />
+      </p>
+    </div>
+  )
+}
+
 function Card() {
-  const { data, isError, dataUpdatedAt } = useQuery({
-    queryKey: ['spotify'],
-    queryFn: async (): Promise<Track> => {
-      const res = await fetch('/api/spotify', { cache: 'no-store' })
-      if (!res.ok) throw new Error(String(res.status))
-      return res.json()
-    },
-    // Every minute, or as soon as the current song should have ended.
-    refetchInterval: ({ state: { data: t } }) =>
-      t?.playing
-        ? Math.min(60000, Math.max(5000, t.duration - t.progress + 1000))
-        : 60000,
-    retry: false,
-  })
+  const { data, isError, isPending, dataUpdatedAt } = useQuery(spotifyQuery)
 
   const vinyl = useVinyl()
 
@@ -65,6 +58,7 @@ function Card() {
   }, [playing])
 
   const preview = ['localhost', '127.0.0.1'].includes(location.hostname)
+  if (isPending) return <CardSkeleton />
   if (isError ? !preview : !data) return null
 
   const track = isError ? undefined : data

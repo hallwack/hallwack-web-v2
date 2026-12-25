@@ -1,6 +1,8 @@
 // GitHub contributions under Open source, from /api/github. Hidden until there
 // is real data; a local preview shows labelled sample data.
 import { useQuery } from '@tanstack/react-query'
+import { githubQuery } from '#/lib/queries'
+import type { Day } from '#/lib/queries'
 import { ClientOnly } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -15,12 +17,6 @@ const LEVEL = [
   'bg-[color-mix(in_srgb,var(--color-blue)_76%,transparent)]',
   'bg-blue',
 ]
-
-export interface Day {
-  date: string
-  count: number
-  level: number
-}
 
 export const format = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -53,20 +49,7 @@ export function Contributions() {
 }
 
 function Graph() {
-  const { data, isError } = useQuery({
-    queryKey: ['github'],
-    queryFn: async (): Promise<{
-      total: number
-      since: string
-      days: Array<Day>
-    }> => {
-      const res = await fetch('/api/github')
-      if (!res.ok) throw new Error(String(res.status))
-      return res.json()
-    },
-    staleTime: 3600_000,
-    retry: false,
-  })
+  const { data, isError } = useQuery(githubQuery)
 
   if (data?.total) {
     const since = format(data.since, { month: 'long', year: 'numeric' })

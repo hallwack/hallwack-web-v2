@@ -1,9 +1,10 @@
 // What happened on the clicked day of the contribution grid.
 import { useQuery } from '@tanstack/react-query'
+import { githubDayQuery } from '#/lib/queries'
+import type { Day } from '#/lib/queries'
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { label } from './contributions'
-import type { Day } from './contributions'
 import { link, newTab } from './ui'
 
 const KINDS = [
@@ -12,10 +13,6 @@ const KINDS = [
   ['issue', 'issue'],
   ['review', 'review'],
 ] as const
-
-type Repository = { name: string; url: string } & Partial<
-  Record<(typeof KINDS)[number][0], number>
->
 
 export interface Picked {
   day: Day
@@ -118,16 +115,7 @@ export function DayPopover({
 }
 
 function Detail({ day }: { day: Day }) {
-  const { data, isError } = useQuery({
-    queryKey: ['github', day.date],
-    queryFn: async (): Promise<{ repositories: Array<Repository> }> => {
-      const res = await fetch(`/api/github?date=${day.date}`)
-      if (!res.ok) throw new Error(String(res.status))
-      return res.json()
-    },
-    staleTime: 3600_000,
-    retry: false,
-  })
+  const { data, isError } = useQuery(githubDayQuery(day.date))
 
   if (isError)
     return <p className="mt-1 text-soft">The detail could not be loaded.</p>
