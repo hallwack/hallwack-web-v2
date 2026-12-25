@@ -30,14 +30,66 @@ interface Calendar {
   }>
 }
 
-const reply = (body: object, status = 200) =>
-  new Response(JSON.stringify(body), {
+const TTL = 3600 // seconds
+// The grid plus every day it can show (190 days back) fits with room to spare.
+const MAX_ENTRIES = 250
+
+const send = (status: number, body: string, maxAge: number) =>
+  new Response(body, {
     status,
     headers: {
       'content-type': 'application/json',
-      'cache-control': `public, max-age=${status === 200 ? 3600 : 60}`,
+      'cache-control': `public, max-age=${maxAge}`,
     },
   })
+
+const reply = (body: object, status = 200) =>
+  send(status, JSON.stringify(body), status === 200 ? TTL : 60)
+
+// ---------------------------------------------------------------------------
+// Module-level caches. They live as long as the Node process, so they must be
+// declared here and not inside a function.
+// ---------------------------------------------------------------------------
+
+// Successful answers by key ('graph' or a date), so a crowd of visitors costs
+// GitHub one call per key per hour and not one per visitor.
+const answers = new Map<string, { body: string; exp: number }>()
+
+// Visitors who arrive while a lookup is running wait for that same lookup.
+const inflight = new Map<string, Promise<{ status: number; body: string }>>()
+
+function remember(key: string, body: string) {
+  const now = Date.now()
+  if (answers.size >= MAX_ENTRIES) {
+    for (const [k, v] of answers) if (v.exp <= now) answers.delete(k)
+    // Still full: drop the oldest, Maps iterate in insertion order.
+    if (answers.size >= MAX_ENTRIES)
+      answers.delete(answers.keys().next().value!)
+  }
+  answers.set(key, { body, exp: now + TTL * 1000 })
+}
+
+/** Serve from memory while fresh; otherwise run `load` once for all callers. */
+async function cached(key: string, load: () => Promise<Response>) {
+  const hit = answers.get(key)
+  if (hit && hit.exp > Date.now())
+    return send(200, hit.body, Math.ceil((hit.exp - Date.now()) / 1000))
+
+  let pending = inflight.get(key)
+  if (!pending) {
+    pending = load()
+      .then(async (res) => {
+        const body = await res.text()
+        // Errors are not kept, the next visitor tries again.
+        if (res.status === 200) remember(key, body)
+        return { status: res.status, body }
+      })
+      .finally(() => inflight.delete(key))
+    inflight.set(key, pending)
+  }
+  const { status, body } = await pending
+  return send(status, body, status === 200 ? TTL : 60)
+}
 
 const KINDS = {
   commit: 'commitContributionsByRepository',
@@ -123,9 +175,13 @@ async function contributions({ request }: { request: Request }) {
     // Only days the grid can show.
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(age >= 0 && age <= 190 * 864e5))
       return reply({ error: 'bad date' }, 400)
-    return oneDay(token, date)
+    return cached(date, () => oneDay(token, date))
   }
 
+  return cached('graph', () => graph(token))
+}
+
+async function graph(token: string) {
   const to = new Date()
   // Start on a Sunday so every column of the grid is a whole week.
   const from = new Date(
