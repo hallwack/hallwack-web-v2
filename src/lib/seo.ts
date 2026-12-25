@@ -2,7 +2,7 @@
 // they are left out until VITE_SITE_URL is set at build time.
 export const SITE_URL = (
   import.meta.env.VITE_SITE_URL as string | undefined
-)?.replace(/\/+$/, '')
+)?.replace(/\/+$/, '') || undefined
 
 const NAME = 'Raihan Adam'
 
